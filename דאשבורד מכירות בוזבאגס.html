@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>בוזבאגס מכירות</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="בוזבאגס" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --surface: rgba(15,23,42,0.95);
+      --border: rgba(148,163,184,0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #f97316;
+      font-family: 'Assistant', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(circle at top left, rgba(56,189,248,0.18), transparent 25%),
+                  linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      color: var(--text); direction: rtl;
+    }
+    body { padding: 24px; }
+    .page { max-width: 1440px; margin: 0 auto; }
+
+    .hero {
+      display: flex; flex-wrap: wrap; gap: 18px;
+      justify-content: space-between; align-items: flex-end; margin-bottom: 16px;
+    }
+    .hero h1 { margin: 0; font-size: clamp(2rem,3vw,3rem); line-height: 1.05; }
+    .hero p { margin: 12px 0 0; color: var(--muted); max-width: 680px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(56,189,248,0.12); color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.24);
+      padding: 10px 16px; border-radius: 999px; font-weight: 600; white-space: nowrap;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px 20px; margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+    }
+    .filter-bar label { color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
+    .filter-bar input[type="date"] {
+      background: rgba(15,23,42,0.8); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 7px 12px;
+      font-family: inherit; font-size: 0.92rem; outline: none;
+    }
+    .filter-bar input[type="date"]:focus { border-color: var(--accent); }
+    .filter-bar .sep { color: var(--muted); }
+    .btn-clear {
+      background: rgba(248,113,18,0.15); color: var(--danger);
+      border: 1px solid rgba(248,113,18,0.3); border-radius: 10px;
+      padding: 7px 16px; cursor: pointer; font-family: inherit;
+      font-size: 0.9rem; font-weight: 600; transition: background 0.2s;
+    }
+    .btn-clear:hover { background: rgba(248,113,18,0.28); }
+    .filter-active-badge {
+      background: rgba(56,189,248,0.15); color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.3);
+      border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; font-weight: 600; display: none;
+    }
+    .filter-active-badge.show { display: inline-block; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 22px; padding: 22px;
+      backdrop-filter: blur(12px); box-shadow: 0 20px 60px rgba(15,23,42,0.25);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1rem; color: var(--muted); font-weight: 500; }
+    .card .value { font-size: clamp(1.8rem,2.5vw,2.6rem); margin: 0; letter-spacing: -0.04em; }
+    .card .subval { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+    /* Layout */
+    .layout-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+    .full-width { grid-column: 1 / -1; }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 24px; padding: 22px; overflow: hidden;
+    }
+    .panel h3 { margin: 0 0 6px; font-size: 1.05rem; color: var(--text); }
+    .panel-sub { color: var(--muted); margin: 0 0 14px; font-size: 0.9rem; }
+
+    .chart-wrap { position: relative; min-height: 300px; }
+    canvas { width: 100% !important; height: 100% !important; }
+
+    /* AI Summary */
+    .ai-summary {
+      margin-top: 18px;
+      background: rgba(56,189,248,0.06);
+      border: 1px solid rgba(56,189,248,0.18);
+      border-radius: 14px; padding: 16px 18px;
+    }
+    .ai-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em;
+      color: var(--accent); text-transform: uppercase; margin-bottom: 10px;
+    }
+    .ai-summary p { margin: 0; font-size: 0.92rem; color: #cbd5e1; line-height: 1.7; }
+
+    /* Expandable categories */
+    .cat-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .cat-item { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .cat-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 16px; cursor: pointer; user-select: none;
+      transition: background 0.15s;
+    }
+    .cat-header:hover { background: rgba(148,163,184,0.07); }
+    .cat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .cat-name { flex: 1; font-size: 0.93rem; font-weight: 600; }
+    .cat-count {
+      background: rgba(148,163,184,0.15); color: var(--muted);
+      border-radius: 999px; padding: 2px 10px; font-size: 0.82rem; font-weight: 600;
+    }
+    .cat-toggle {
+      color: var(--accent); font-size: 1.1rem; font-weight: 700;
+      transition: transform 0.2s; line-height: 1;
+    }
+    .cat-toggle.open { transform: rotate(45deg); }
+    .cat-body { display: none; padding: 0 16px 12px; }
+    .cat-body.open { display: block; }
+    .cat-reason-item {
+      font-size: 0.87rem; color: #94a3b8;
+      padding: 5px 0; border-bottom: 1px solid rgba(148,163,184,0.08);
+      line-height: 1.5;
+    }
+    .cat-reason-item:last-child { border-bottom: none; }
+
+    /* Tables */
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: right; direction: rtl; }
+    th, td { padding: 14px 12px; border-bottom: 1px solid rgba(148,163,184,0.12); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+    td { color: #e2e8f0; font-size: 0.96rem; }
+    tr:hover { background: rgba(148,163,184,0.05); }
+
+    /* Per-rep cards */
+    .per-rep-grid {
+      display: grid; grid-template-columns: repeat(auto-fill,minmax(300px,1fr));
+      gap: 20px; margin-top: 20px;
+    }
+    .rep-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 24px; padding: 20px;
+    }
+    .rep-card h4 { margin: 0 0 14px; font-size: 1rem; color: var(--text); text-align: center; }
+    .rep-card .chart-wrap { min-height: 200px; }
+    .rep-reason-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.85rem; }
+    .rep-reason-table th { font-size: 0.82rem; padding: 8px 10px; }
+    .rep-reason-table td { padding: 8px 10px; font-size: 0.84rem; }
+    .rep-card .ai-summary { margin-top: 12px; }
+    .rep-card .ai-summary p { font-size: 0.86rem; }
+
+    .footer {
+      margin-top: 24px; font-size: 0.92rem; color: var(--muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .loader {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--muted); font-size: 0.95rem;
+    }
+    .loader::before {
+      content: ''; width: 12px; height: 12px; border-radius: 50%;
+      border: 2px solid var(--muted); border-top-color: transparent;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 980px) { .layout-grid { grid-template-columns: 1fr; } }
+
+    /* ── Tab navigation ── */
+    .tab-nav {
+      display: flex; gap: 8px; margin-bottom: 20px;
+      border-bottom: 1px solid var(--border); padding-bottom: 0;
+    }
+    .tab-btn {
+      padding: 10px 22px; border-radius: 12px 12px 0 0;
+      border: 1px solid transparent; border-bottom: none;
+      background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 0.97rem; font-weight: 600;
+      cursor: pointer; transition: all 0.18s; position: relative; top: 1px;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(148,163,184,0.07); }
+    .tab-btn.active {
+      color: var(--accent); background: var(--surface);
+      border-color: var(--border); border-bottom-color: var(--surface);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Salary tab ── */
+    .salary-controls {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px 20px; margin-bottom: 20px;
+    }
+    .salary-controls label { color: var(--muted); font-size: 0.92rem; }
+    .salary-controls select {
+      background: rgba(15,23,42,0.8); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 7px 14px;
+      font-family: inherit; font-size: 0.92rem; outline: none; cursor: pointer;
+    }
+    .salary-controls select:focus { border-color: var(--accent); }
+
+    .salary-summary {
+      display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .salary-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px 20px;
+    }
+    .salary-card h2 { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+    .salary-card .value { font-size: clamp(1.4rem,2vw,2rem); margin: 0; letter-spacing: -0.03em; font-weight: 700; }
+    .salary-card.profit .value { color: var(--success); }
+    .salary-card.cost .value { color: var(--danger); }
+
+    .salary-table-wrap { overflow-x: auto; }
+    .salary-table {
+      width: 100%; border-collapse: collapse; text-align: right;
+      direction: rtl; white-space: nowrap;
+    }
+    .salary-table th {
+      padding: 12px 14px; color: var(--muted); font-weight: 600;
+      font-size: 0.88rem; border-bottom: 2px solid var(--border);
+      background: rgba(15,23,42,0.6);
+    }
+    .salary-table td { padding: 13px 14px; font-size: 0.92rem; border-bottom: 1px solid rgba(148,163,184,0.1); }
+    .salary-table tr:hover td { background: rgba(148,163,184,0.04); }
+    .salary-table .rep-name { font-weight: 700; color: var(--text); }
+    .salary-table .total-col { font-weight: 700; color: var(--accent); }
+    .salary-table .profit-col { font-weight: 700; color: var(--success); }
+    .salary-table .loss-col { font-weight: 700; color: var(--danger); }
+
+    .job-select {
+      background: rgba(15,23,42,0.7); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 5px 10px;
+      font-family: inherit; font-size: 0.82rem; outline: none; cursor: pointer;
+      max-width: 200px; white-space: normal;
+    }
+    .job-select:focus { border-color: var(--accent); }
+
+    .commission-badge {
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700;
+    }
+    .commission-badge.zero { background: rgba(148,163,184,0.15); color: var(--muted); }
+    .commission-badge.mid  { background: rgba(245,158,11,0.18); color: var(--warning); }
+    .commission-badge.top  { background: rgba(34,197,94,0.18); color: var(--success); }
+
+    .salary-note {
+      margin-top: 18px; padding: 14px 18px;
+      background: rgba(56,189,248,0.05); border: 1px solid rgba(56,189,248,0.15);
+      border-radius: 14px; font-size: 0.87rem; color: var(--muted); line-height: 1.7;
+    }
+    .salary-note strong { color: var(--text); }
+
+    @media (max-width: 700px) {
+      .salary-table th, .salary-table td { padding: 10px 9px; font-size: 0.82rem; }
+      .job-select { font-size: 0.78rem; }
+    }
+
+    /* ── Rep tab ── */
+    .rep-selector-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px;
+    }
+    .rep-btn {
+      background: rgba(148,163,184,0.08); border: 1px solid var(--border);
+      color: var(--muted); border-radius: 12px; padding: 9px 20px;
+      cursor: pointer; font-family: inherit; font-size: 0.95rem; font-weight: 600;
+      transition: all 0.15s;
+    }
+    .rep-btn:hover { background: rgba(56,189,248,0.1); color: var(--accent); border-color: rgba(56,189,248,0.3); }
+    .rep-btn.active { background: rgba(56,189,248,0.15); color: var(--accent); border-color: rgba(56,189,248,0.5); }
+
+    .rep-stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+    .rep-stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px 20px; backdrop-filter: blur(12px);
+    }
+    .rep-stat-card h4 { margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .rep-stat-card .val { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
+    .rep-stat-card.salary-card-rep .val { color: var(--warning); }
+
+    .rep-deals-section { margin-bottom: 24px; }
+    .rep-deals-section h3 { margin: 0 0 14px; font-size: 1rem; }
+
+    .rep-deals-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .rep-deals-table th {
+      padding: 10px 12px; text-align: right; font-size: 0.8rem; font-weight: 600;
+      color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    .rep-deals-table td { padding: 10px 12px; border-bottom: 1px solid rgba(148,163,184,0.08); }
+    .rep-deals-table tr:last-child td { border-bottom: none; }
+    .rep-deals-table tr:hover td { background: rgba(148,163,184,0.04); }
+    .closed-row td:first-child { color: var(--success); font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hero">
+    <div>
+      <span class="badge">לוח מכירות חכם</span>
+      <h1>דוח פעילות מכירות בזמן אמת</h1>
+      <p>נתונים חיים מ-Google Sheets. סיכומים, גרפים וטבלאות סטטוס כדי לזהות הזדמנויות ולשפר את יחס הסגירה.</p>
+    </div>
+    <div class="loader" id="loader">טוען נתונים…</div>
+  </div>
+
+  <!-- Tab navigation -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('main')">📊 דוח מכירות</button>
+    <button class="tab-btn" onclick="switchTab('salary')">💰 שכר אנשי מכירות</button>
+    <button class="tab-btn" onclick="switchTab('reps')">👤 אנשי מכירות</button>
+  </div>
+
+  <!-- Main dashboard tab -->
+  <div class="tab-panel active" id="tab-main">
+
+  <div class="filter-bar">
+    <label>סינון לפי תאריך פנייה:</label>
+    <label>מ-</label>
+    <input type="date" id="filter-from" />
+    <span class="sep">עד</span>
+    <input type="date" id="filter-to" />
+    <button class="btn-clear" id="btn-clear-filter">נקה סינון</button>
+    <span class="filter-active-badge" id="filter-badge">סינון פעיל</span>
+  </div>
+
+  <div class="stats-grid">
+    <div class="card"><h2>סך כל הלידים</h2><p class="value" id="total-leads">0</p></div>
+    <div class="card"><h2>לידים שסוגרו</h2><p class="value" id="closed-leads">0</p></div>
+    <div class="card"><h2>אחוז סגירה כולל</h2><p class="value" id="closure-rate">0%</p></div>
+    <div class="card"><h2>הגענו לשיחת מכירה</h2><p class="value" id="reach-rate">0%</p><p class="subval" id="reach-sub"></p></div>
+    <div class="card"><h2>סגירה מתוך שיחות</h2><p class="value" id="call-closure-rate">0%</p><p class="subval" id="call-closure-sub"></p></div>
+    <div class="card"><h2>📱 נסגר דרך הודעה</h2><p class="value" id="whatsapp-closes">0</p><p class="subval" id="whatsapp-sub"></p></div>
+    <div class="card"><h2>מחיר ממוצע לעסקה</h2><p class="value" id="avg-price">₪0</p></div>
+  </div>
+
+  <div class="layout-grid">
+
+    <section class="panel">
+      <h3>סגירות מתוך כל הלידים</h3>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h3>סגירות מתוך שיחות שקרו</h3>
+      <p class="panel-sub">מתוך הלידים שהגענו אליהם לשיחה בלבד</p>
+      <div class="chart-wrap"><canvas id="callClosureChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h3>הגענו לשיחה vs לא הגענו לשיחה</h3>
+      <div class="chart-wrap"><canvas id="reachChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h3>חלוקת מחיר לעסקאות שנסגרו</h3>
+      <div class="chart-wrap"><canvas id="rangeChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h3>מספר פניות לכל איש מכירות</h3>
+      <div class="chart-wrap"><canvas id="callsChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h3>סגירות לפי איש מכירות</h3>
+      <div class="chart-wrap"><canvas id="closedByRepChart"></canvas></div>
+    </section>
+
+    <!-- Reasons section — full width, categorized -->
+    <section class="panel full-width">
+      <h3>סיבות לאי סגירה — לפי קטגוריות</h3>
+      <p class="panel-sub">לחץ על ＋ בכל קטגוריה לראות את כל התשובות המקוריות</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+        <div class="chart-wrap" style="min-height:280px"><canvas id="reasonChart"></canvas></div>
+        <div id="reason-cat-list" class="cat-list"></div>
+      </div>
+      <div class="ai-summary" id="reason-ai-summary">
+        <div class="ai-label">✦ ניתוח AI</div>
+        <p id="reason-ai-text">טוען…</p>
+      </div>
+    </section>
+
+    <section class="panel full-width">
+      <h3>השוואת אנשי מכירות</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>איש מכירות</th><th>לידים כולל</th><th>סגירות</th><th>אחוז סגירה כולל</th><th>הגיע לשיחה</th><th>סגירה מתוך שיחות</th></tr></thead>
+          <tbody id="salesperson-table"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel full-width">
+      <h3>יחס המרה לפי איש מכירות</h3>
+      <p class="panel-sub">גרפי עוגה, טבלת סיבות סירוב וניתוח AI לכל נציג</p>
+      <div class="per-rep-grid" id="per-rep-charts"></div>
+    </section>
+
+    <section class="panel full-width">
+      <h3>חלוקת מועדי אירועים לפי חודש</h3>
+      <p class="panel-sub">כל האירועים (סגורים ולא סגורים) — לזיהוי חודשים עמוסים</p>
+      <div class="chart-wrap"><canvas id="eventMonthChart"></canvas></div>
+    </section>
+
+    <section class="panel full-width">
+      <h3>כמה זמן לפני האירוע פונים אלייך?</h3>
+      <p class="panel-sub">התפלגות ימי הפנייה לפני תאריך האירוע</p>
+      <div class="chart-wrap"><canvas id="leadTimeChart"></canvas></div>
+    </section>
+
+    <section class="panel full-width">
+      <h3>מגמת לידים לאורך זמן</h3>
+      <p class="panel-sub">כמה פניות נכנסו בכל חודש — לזיהוי עונות עמוסות</p>
+      <div class="chart-wrap"><canvas id="leadsOverTimeChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h3>אחוז סגירה לפי חודש פנייה</h3>
+      <p class="panel-sub">האם יש חודשים שבהם סוגרים יותר?</p>
+      <div class="chart-wrap"><canvas id="closureByMonthChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h3>התפלגות כמות שקיות לעסקה</h3>
+      <p class="panel-sub">כמות שקיות מבוקשת בעסקאות הסגורות</p>
+      <div class="chart-wrap"><canvas id="quantityChart"></canvas></div>
+    </section>
+
+  </div>
+
+  <div class="footer">
+    <div>עדכון אוטומטי כל 5 דקות</div>
+    <div id="last-updated">עודכן לאחרונה: עדיין לא נטען</div>
+  </div>
+
+  </div><!-- /tab-main -->
+
+  <!-- Salary tab -->
+  <div class="tab-panel" id="tab-salary">
+
+    <div class="salary-controls">
+      <label>חודש לחישוב:</label>
+      <select id="salary-month-select"></select>
+      <label style="margin-right:12px">עלות גולמית לעסקה:</label>
+      <span style="color:var(--text);font-weight:600">675 ₪</span>
+      <span style="color:var(--muted);font-size:0.85rem">(225 שקיות × 3 ₪)</span>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="salary-summary" id="salary-summary-cards">
+      <div class="salary-card"><h2>סך סגירות בחודש</h2><p class="value" id="sal-total-closes">—</p></div>
+      <div class="salary-card"><h2>סך מחזור מכירות</h2><p class="value" id="sal-total-revenue">—</p></div>
+      <div class="salary-card"><h2>רווח גולמי לפני שכר</h2><p class="value" id="sal-gross-profit">—</p></div>
+      <div class="salary-card cost"><h2>סך שכר אנשי מכירות</h2><p class="value" id="sal-total-salary">—</p></div>
+      <div class="salary-card cost"><h2>עלויות קבועות</h2><p class="value">3,000 ₪</p></div>
+      <div class="salary-card profit"><h2>רווח תפעולי סופי</h2><p class="value" id="sal-net-profit">—</p></div>
+    </div>
+
+    <!-- Per-rep table -->
+    <div class="panel">
+      <h3>פירוט שכר לפי איש מכירות</h3>
+      <p class="panel-sub">בחר סוג משרה לכל נציג — הבחירה נשמרת אוטומטית</p>
+      <div class="salary-table-wrap">
+        <table class="salary-table">
+          <thead>
+            <tr>
+              <th>איש מכירות</th>
+              <th>סגירות</th>
+              <th>מחזור אישי</th>
+              <th>% עמלה</th>
+              <th>סכום עמלה</th>
+              <th>בונוס</th>
+              <th>סוג משרה</th>
+              <th>שכר בסיס</th>
+              <th>סך שכר</th>
+              <th>רווח גולמי</th>
+              <th>רווח אחרי שכר</th>
+            </tr>
+          </thead>
+          <tbody id="salary-table-body"></tbody>
+        </table>
+      </div>
+      <div class="salary-note" id="salary-model-note">
+        <strong>מודל עמלות:</strong> 0–4 סגירות = 0% | 5–9 סגירות = 8% רטרואקטיבי | 10+ סגירות = 10% רטרואקטיבי<br>
+        <strong>בונוסים:</strong> 10–14 = 300₪ | 15–19 = 800₪ | 20–24 = 1,500₪ | 25+ = 2,500₪<br>
+        <strong>שכר בסיס:</strong> ללא בסיס = 0₪ | חצי משרה = 800₪ | משרה מלאה = 1,500₪
+      </div>
+    </div>
+
+  </div><!-- /tab-salary -->
+
+  <!-- Reps tab -->
+  <div class="tab-panel" id="tab-reps">
+    <div class="filter-bar" style="margin-bottom:16px">
+      <label>חודש:</label>
+      <select id="rep-month-select" style="background:rgba(15,23,42,0.8);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:7px 12px;font-family:inherit;font-size:0.92rem;outline:none;">
+        <option value="all">כל הזמנים</option>
+      </select>
+    </div>
+    <div class="rep-selector-bar" id="rep-selector-bar"></div>
+    <div id="rep-detail-area"></div>
+  </div><!-- /tab-reps -->
+
+</div>
+
+<script>
+  const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1a9m3W7RbC3sPr6X_C2mAOv27LrzrAA63WjXnCPZnDE0/export?format=csv&gid=0';
+  const REFRESH_INTERVAL = 300000;
+  const loader = document.getElementById('loader');
+  const lastUpdated = document.getElementById('last-updated');
+  const charts = {};
+  let rawCSVData = null;
+
+  // ── Filter ──
+  const filterFrom = document.getElementById('filter-from');
+  const filterTo   = document.getElementById('filter-to');
+  document.getElementById('btn-clear-filter').addEventListener('click', () => {
+    filterFrom.value = ''; filterTo.value = ''; applyFilter();
+  });
+  filterFrom.addEventListener('change', applyFilter);
+  filterTo.addEventListener('change', applyFilter);
+  function applyFilter() {
+    if (!rawCSVData) return;
+    document.getElementById('filter-badge').classList.toggle('show', !!(filterFrom.value || filterTo.value));
+    renderResults(rawCSVData);
+  }
+
+  // ── Valid rep name detection ──
+  // Detects garbage in the rep field (WhatsApp messages, notes, etc.)
+  function isRealRepName(v) {
+    if (!v) return false;
+    return v.trim().length > 0;
+  }
+
+  // ── Category definitions ──
+  const CAT_NO_REACH = { key: 'noreach',   label: 'לא הגענו לשיחה',    color: '#38bdf8' };
+  const CAT_NO_ANS   = { key: 'noanswer',  label: 'לא ענו לטלפון',      color: '#818cf8' };
+  const CAT_PRICE    = { key: 'price',     label: 'מחיר / תקציב',       color: '#f97316' };
+  const CAT_NOTREL   = { key: 'notrel',    label: 'לא רלוונטי / ירדו',   color: '#94a3b8' };
+  const CAT_CONSIDER = { key: 'consider',  label: 'מתלבט / עוד לא החליט', color: '#f59e0b' };
+  const CAT_OTHPREF  = { key: 'otherpref', label: 'העדפה אחרת',          color: '#6366f1' };
+  const CAT_OTHER    = { key: 'other',     label: 'אחר',                 color: '#475569' };
+  const ALL_CATS     = [CAT_NO_REACH, CAT_NO_ANS, CAT_PRICE, CAT_NOTREL, CAT_CONSIDER, CAT_OTHPREF, CAT_OTHER];
+  // Subset used for "from calls only" analysis in AI text
+  const CAT_DEFS     = [CAT_PRICE, CAT_NOTREL, CAT_CONSIDER, CAT_OTHPREF, CAT_OTHER];
+
+  // Returns { catKey, displayText }
+  function categorizeRecord(salespersonRaw, reason, noAnswer) {
+    const validRep = isRealRepName(salespersonRaw);
+
+    // noAnswer: שדה מכיל 'לא ענה' (לא 'כן'!)
+    if (noAnswer) return { catKey: 'noanswer', displayText: validRep ? `ניסה ${salespersonRaw}` : '(ללא נציג)' };
+
+    // Get text to analyze — if rep is garbage, combine both fields
+    const repText = validRep ? '' : (salespersonRaw || '');
+    const combined = [reason, repText].filter(s => s && s.trim()).join(' ');
+
+    if (!combined.trim()) return { catKey: 'noreach', displayText: null };
+
+    // Price — check BEFORE notrel ("המחיר לא רלוונטי" = יקר, לא "לא רלוונטי")
+    if (/יקר|תקציב|בתקציב|כסף|עלות|זול|מחיר/.test(combined))
+      return { catKey: 'price', displayText: reason || repText };
+
+    // Not relevant / dropped
+    if (/רלוונטי|זרמו|לרדת|ירדו|לרדת|רד מ/.test(combined))
+      return { catKey: 'notrel', displayText: reason || repText };
+
+    // Considering / undecided
+    if (/מתלבט|מתלבטת|לא נתפספס|ממתין|עוד חושב|לא החלטנו|חושבת/.test(combined))
+      return { catKey: 'consider', displayText: reason || repText };
+
+    // Other preference
+    if (/מעדיף|מעדיפה|גרפיקאית|בקבוק/.test(combined))
+      return { catKey: 'otherpref', displayText: reason || repText };
+
+    // Has text but no category — if valid rep, it's "other"; if garbage rep, treat as noreach
+    if (validRep) return { catKey: 'other', displayText: reason };
+    return { catKey: 'noreach', displayText: null };
+  }
+
+  // ── Formatters ──
+  function fmt(v)   { return new Intl.NumberFormat('he-IL',{maximumFractionDigits:0}).format(v); }
+  function fmtC(v)  { return new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS',maximumFractionDigits:0}).format(v); }
+  function pct(n,d) { return d ? Math.round((n/d)*100)+'%' : '—'; }
+
+  // ── CSV ──
+  function parseCSV(text) {
+    const rows = []; let cur='', inQ=false, row=[];
+    for (let i=0;i<text.length;i++) {
+      const c=text[i],n=text[i+1];
+      if (c==='"') { if(inQ&&n==='"'){cur+='"';i++;} else inQ=!inQ; continue; }
+      if (c===','&&!inQ) { row.push(cur); cur=''; continue; }
+      if ((c==='\n'||c==='\r')&&!inQ) {
+        if(c==='\r'&&n==='\n')i++; row.push(cur); cur='';
+        if(row.length>1||row[0]!=='') rows.push(row); row=[]; continue;
+      }
+      cur+=c;
+    }
+    if(cur!==''||row.length){ row.push(cur); rows.push(row); }
+    return rows;
+  }
+  const safe = v => v==null?'':v.trim();
+
+  // ── Date parser ──
+  function parseDate(value) {
+    if (!value) return null;
+    const str = value.trim();
+    if (str.includes('T')) { const d=new Date(str); return isNaN(d)?null:d; }
+    const parts = str.split(/[\.\/\-\s]+/).filter(p=>p!=='');
+    if (!parts.length) return null;
+    if (parts.length >= 3) {
+      let day,month,year;
+      if (parts[0].length===4) { [year,month,day]=parts; }
+      else { [day,month,year]=parts; if(parseInt(month,10)>12&&parseInt(day,10)<=12)[month,day]=[day,month]; }
+      const yr=year.length===2?'20'+year:year;
+      const d=new Date(`${yr}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`);
+      return isNaN(d)?null:d;
+    }
+    if (parts.length===2) {
+      const d=parseInt(parts[0],10),m=parseInt(parts[1],10);
+      if(isNaN(d)||isNaN(m)||m<1||m>12||d<1||d>31) return null;
+      const today=new Date(); today.setHours(0,0,0,0);
+      let date=new Date(2026,m-1,d);
+      if(date<today) date=new Date(2027,m-1,d);
+      return isNaN(date)?null:date;
+    }
+    const p=new Date(str); return isNaN(p)?null:p;
+  }
+  function monthKey(d)   { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+  function monthLabel(d) { return new Intl.DateTimeFormat('he-IL',{month:'short',year:'numeric'}).format(d); }
+
+  function buildPriceRanges(vals) {
+    const ranges=[
+      {label:'0-999',min:0,max:999,count:0},{label:'1,000-1,999',min:1000,max:1999,count:0},
+      {label:'2,000-2,999',min:2000,max:2999,count:0},{label:'3,000-4,999',min:3000,max:4999,count:0},
+      {label:'5,000+',min:5000,max:Infinity,count:0}
+    ];
+    vals.forEach(v=>{for(const r of ranges){if(v>=r.min&&v<=r.max){r.count++;break;}}});
+    return ranges;
+  }
+
+  function setText(id,t){ const e=document.getElementById(id); if(e) e.textContent=t; }
+  function setHTML(id,t){ const e=document.getElementById(id); if(e) e.innerHTML=t; }
+
+  function createChart(id,config){
+    const el=document.getElementById(id); if(!el) return;
+    if(charts[id]) charts[id].destroy();
+    charts[id]=new Chart(el.getContext('2d'),config);
+  }
+
+  // ── Toggle category ──
+  function toggleCat(header) {
+    const body  = header.nextElementSibling;
+    const arrow = header.querySelector('.cat-toggle');
+    const open  = body.classList.toggle('open');
+    arrow.classList.toggle('open', open);
+    arrow.textContent = open ? '×' : '＋';
+  }
+
+  // ── AI Summary generators ──
+  function generateGlobalAI(totalLeads, reachedCount, closedLeads, catGroups, whatsappCloses) {
+    const notReachedCount = totalLeads - reachedCount - whatsappCloses;
+    const closedFromCalls = catGroups.__closedFromCalls || 0;
+    const notClosedFromCalls = reachedCount - closedFromCalls;
+
+    const reachPct = totalLeads ? Math.round((reachedCount/totalLeads)*100) : 0;
+    const callClosurePct = reachedCount ? Math.round((closedFromCalls/reachedCount)*100) : 0;
+
+    let html = '';
+
+    // Part 1: reach
+    html += `מתוך <strong>${fmt(totalLeads)}</strong> לידים, הגענו לשיחת מכירה עם <strong>${fmt(reachedCount)} (${reachPct}%)</strong>. `;
+    if (whatsappCloses > 0) {
+      html += `בנוסף, <strong>${fmt(whatsappCloses)} עסקאות נסגרו דרך הודעות בלבד</strong> — בלי שיחת מכירה. `;
+    }
+    if (notReachedCount > 0) {
+      html += `<strong>${fmt(notReachedCount)} לידים</strong> לא הגיעו לשיחה כלל — זהו פוטנציאל מיידי לשיפור: חזרה אליהם עשויה להניב עסקאות ישירות.`;
+    }
+
+    // Part 2: call rejections
+    const callCats = CAT_DEFS.map(c => ({...c, count: catGroups[c.key]?.count || 0}))
+                              .filter(c => c.count > 0)
+                              .sort((a,b) => b.count-a.count);
+
+    if (callCats.length > 0 && notClosedFromCalls > 0) {
+      html += `<br><br>מתוך <strong>${fmt(reachedCount)}</strong> שיחות שקרו, <strong>${fmt(notClosedFromCalls)}</strong> לא נסגרו. `;
+      html += `הסיבות המובילות מתוך שיחות שלא נסגרו:<br>`;
+      callCats.forEach((cat, i) => {
+        const p = Math.round((cat.count/notClosedFromCalls)*100);
+        html += `• <strong>${cat.label}</strong>: ${cat.count} (${p}%)`;
+        if (i < callCats.length-1) html += '<br>';
+      });
+
+      // Specific insight
+      const priceCat = catGroups['price'];
+      const notrelCat = catGroups['notrel'];
+      if (priceCat?.count > 0) {
+        html += `<br><br>💡 <strong>תובנה על מחיר:</strong> ${priceCat.count} לקוחות ציינו מחיר כמכשול — שווה לבדוק אם יש מרחב למשא ומתן או חבילה מצומצמת יותר.`;
+      }
+      if (notrelCat?.count > 0) {
+        html += `<br>💡 <strong>תובנה על "לא רלוונטי":</strong> ${notrelCat.count} לקוחות אמרו שזה לא רלוונטי אחרי שיחה — כדאי לברר מה שינה להם את הדעה.`;
+      }
+    } else if (reachedCount > 0) {
+      html += `<br><br>מתוך השיחות שקרו — אחוז הסגירה עומד על <strong>${callClosurePct}%</strong>.`;
+    }
+
+    return html;
+  }
+
+  function generateRepAI(name, total, closed, repReasons, reachedTotal) {
+    const notClosedFromCalls = reachedTotal - closed;
+    const callClosurePct = reachedTotal ? Math.round((closed/reachedTotal)*100) : 0;
+
+    let html = `<strong>${name}</strong> הגיע ל-<strong>${fmt(reachedTotal)}</strong> שיחות, סגר <strong>${fmt(closed)}</strong> (${callClosurePct}% מהשיחות). `;
+
+    const entries = Object.entries(repReasons).sort((a,b)=>b[1]-a[1]);
+    if (!entries.length || notClosedFromCalls === 0) {
+      return html + 'אין סיבות סירוב מוגדרות.';
+    }
+
+    // Categorize rep reasons (these all have a real rep, so pass empty repRaw)
+    const repCatCounts = {};
+    entries.forEach(([reason, count]) => {
+      const { catKey } = categorizeRecord('יותם', reason, false); // real rep context
+      repCatCounts[catKey] = (repCatCounts[catKey]||0) + count;
+    });
+
+    const sortedCats = Object.entries(repCatCounts)
+      .map(([k,c]) => ({ label: ALL_CATS.find(x=>x.key===k)?.label || k, count: c }))
+      .sort((a,b)=>b.count-a.count);
+
+    const topCat = sortedCats[0];
+    html += `הסיבה הנפוצה ביותר לאי-סגירה: <strong>${topCat.label}</strong> (${topCat.count} פעמים). `;
+
+    if (sortedCats.length > 1) {
+      html += `יש ${sortedCats.length} קטגוריות סירוב שונות. `;
+    }
+
+    // Specific insights
+    const priceCnt = repCatCounts['price'] || 0;
+    const notrelCnt = repCatCounts['notrel'] || 0;
+    if (priceCnt > 0 && notClosedFromCalls > 0) {
+      html += `${Math.round((priceCnt/notClosedFromCalls)*100)}% מהסירובים קשורים למחיר.`;
+    } else if (notrelCnt > 0 && notClosedFromCalls > 0) {
+      html += `${Math.round((notrelCnt/notClosedFromCalls)*100)}% מהסירובים: "לא רלוונטי".`;
+    }
+
+    return html;
+  }
+
+  // ── Render categories list ──
+  function renderCategoryList(containerId, catGroups) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '';
+
+    ALL_CATS.forEach(catDef => {
+      const group = catGroups[catDef.key];
+      if (!group || group.count === 0) return;
+
+      const item = document.createElement('div');
+      item.className = 'cat-item';
+
+      const meaningfulReasons = group.reasons.filter(r => r && r.trim());
+      const rawReasons = meaningfulReasons
+        .map(r => `<div class="cat-reason-item">${r}</div>`)
+        .join('');
+
+      item.innerHTML = `
+        <div class="cat-header" onclick="toggleCat(this)">
+          <span class="cat-dot" style="background:${catDef.color}"></span>
+          <span class="cat-name">${catDef.label}</span>
+          <span class="cat-count">${group.count}</span>
+          <span class="cat-toggle">＋</span>
+        </div>
+        <div class="cat-body">
+          ${rawReasons || `<div class="cat-reason-item" style="color:var(--muted)">${catDef.key === 'noreach' ? 'לא הגיע לשיחה — אין פירוט' : catDef.key === 'noanswer' ? 'לא ענו לטלפון' : 'אין פירוט'}</div>`}
+        </div>
+      `;
+      container.appendChild(item);
+    });
+  }
+
+  // ── Main render ──
+  function renderResults(data) {
+    const rows = parseCSV(data);
+    const dataRows = rows.slice(19).filter(cols => !cols.some(col => safe(col).includes('מכירות בוזבאגס'))); // skip rows 1-19, filter out company rows
+    console.log('Total CSV rows:', rows.length, '| After slice+filter:', dataRows.length);
+
+    const WHATSAPP_REP = '📱 סגירה דרך הודעה';
+
+    const allRecords = dataRows.map(cols => {
+      const salespersonRaw = safe(cols[8]);
+      const closed = safe(cols[6]).toLowerCase() === 'כן';
+      const whatsappClose = closed && !isRealRepName(salespersonRaw);
+      const validRep = isRealRepName(salespersonRaw);
+      // noAnswer: the field contains 'לא ענה' (not 'כן' — that was a bug)
+      const noAnswer = safe(cols[12]) === 'לא ענה';
+      return {
+        contactDate:  parseDate(safe(cols[2])),
+        eventDate:    parseDate(safe(cols[3])),
+        price:        Number((safe(cols[5])||'').replace(/[^0-9.-]/g,'')),
+        quantity:     Number((safe(cols[4])||'').replace(/[^0-9.-]/g,''))||0,
+        closed,
+        reason:       safe(cols[7]),
+        salespersonRaw,
+        salesperson:  validRep ? salespersonRaw : (whatsappClose ? WHATSAPP_REP : 'לא הגענו לשיחה'),
+        reachedCall:  validRep,
+        whatsappClose,
+        noAnswer
+      };
+    });
+
+    // Date filter
+    const fromDate = filterFrom.value ? new Date(filterFrom.value) : null;
+    const toDate   = filterTo.value   ? new Date(filterTo.value+'T23:59:59') : null;
+    const records  = allRecords.filter(r => {
+      if (!fromDate && !toDate) return true;
+      if (!r.contactDate) return !fromDate;
+      if (fromDate && r.contactDate < fromDate) return false;
+      if (toDate   && r.contactDate > toDate)   return false;
+      return true;
+    });
+
+    // ── Core stats ──
+    const totalLeads        = records.length;
+    const closedLeads       = records.filter(r=>r.closed).length;
+    const whatsappCloses    = records.filter(r=>r.whatsappClose).length;
+    const reachedCount      = records.filter(r=>r.reachedCall).length;
+    const closedFromCalls   = records.filter(r=>r.closed && r.reachedCall).length;
+    const closedPrices      = records.filter(r=>r.closed && r.price>0).map(r=>r.price);
+    const avgPrice          = closedPrices.length ? closedPrices.reduce((s,v)=>s+v,0)/closedPrices.length : 0;
+    const closureRate       = totalLeads  ? (closedLeads/totalLeads)*100    : 0;
+    const reachRate         = totalLeads  ? (reachedCount/totalLeads)*100   : 0;
+    const callClosureRate   = reachedCount? (closedFromCalls/reachedCount)*100 : 0;
+    // "true" not-reached: no call AND not a whatsapp close
+    const notReachedCount   = totalLeads - reachedCount - whatsappCloses;
+
+    // ── Build category groups for reasons ──
+    // catGroups[key] = { count, reasons[] }
+    const catGroups = {};
+    ALL_CATS.forEach(c => catGroups[c.key] = { count:0, reasons:[] });
+    catGroups.__closedFromCalls = closedFromCalls;
+
+    const salesLeads={}, closedByRep={}, reachedByRep={}, reasonsByRep={};
+    const eventDates=[], leadTimes=[];
+
+    records.forEach(item => {
+      // Reason categorization
+      if (!item.closed) {
+        const { catKey, displayText } = categorizeRecord(item.salespersonRaw, item.reason, item.noAnswer);
+        catGroups[catKey].count++;
+        catGroups[catKey].reasons.push(displayText);
+      }
+
+      // Per-rep
+      salesLeads[item.salesperson] = (salesLeads[item.salesperson]||0)+1;
+      if (item.reachedCall) reachedByRep[item.salesperson] = (reachedByRep[item.salesperson]||0)+1;
+      if (item.closed) {
+        closedByRep[item.salesperson] = (closedByRep[item.salesperson]||0)+1;
+      } else if (item.reachedCall && item.reason) {
+        if (!reasonsByRep[item.salesperson]) reasonsByRep[item.salesperson]={};
+        reasonsByRep[item.salesperson][item.reason] = (reasonsByRep[item.salesperson][item.reason]||0)+1;
+      }
+
+      if (item.eventDate) {
+        eventDates.push(item.eventDate);
+        if (item.contactDate) {
+          const diff=Math.round((item.eventDate-item.contactDate)/(1000*60*60*24));
+          if(diff>=0&&diff<=730) leadTimes.push(diff);
+        }
+      }
+    });
+
+    // Event month distribution
+    const monthGroups={};
+    eventDates.forEach(d=>{
+      const k=monthKey(d);
+      if(!monthGroups[k]) monthGroups[k]={date:d,label:monthLabel(d),count:0};
+      monthGroups[k].count++;
+    });
+    const monthEntries=Object.values(monthGroups).sort((a,b)=>a.date-b.date);
+
+    // Lead time buckets
+    const ltBuckets=[
+      {label:'פחות מחודש',min:0,max:30,count:0},{label:'1-2 חודשים',min:31,max:60,count:0},
+      {label:'2-3 חודשים',min:61,max:90,count:0},{label:'3-6 חודשים',min:91,max:180,count:0},
+      {label:'6-12 חודשים',min:181,max:365,count:0},{label:'מעל שנה',min:366,max:Infinity,count:0}
+    ];
+    leadTimes.forEach(days=>{ for(const b of ltBuckets){if(days>=b.min&&days<=b.max){b.count++;break;}} });
+
+    // Contact month groups
+    const cMonthGroups={};
+    records.forEach(item=>{
+      if(!item.contactDate) return;
+      const k=monthKey(item.contactDate);
+      if(!cMonthGroups[k]) cMonthGroups[k]={date:item.contactDate,label:monthLabel(item.contactDate),total:0,closed:0};
+      cMonthGroups[k].total++;
+      if(item.closed) cMonthGroups[k].closed++;
+    });
+    const cMonthEntries=Object.values(cMonthGroups).sort((a,b)=>a.date-b.date);
+
+    // Quantity distribution
+    const qtyCounts={};
+    records.forEach(item=>{
+      if(!item.closed||!item.quantity) return;
+      qtyCounts[item.quantity]=(qtyCounts[item.quantity]||0)+1;
+    });
+    const qtySorted=Object.entries(qtyCounts).sort((a,b)=>Number(a[0])-Number(b[0]));
+
+    const closedRanges=buildPriceRanges(closedPrices);
+    const reps=Object.keys(salesLeads).sort((a,b)=>salesLeads[b]-salesLeads[a]);
+    const repsWithCalls=reps.filter(n=>n!=='לא הגענו לשיחה' && n!==WHATSAPP_REP);
+
+    // ── Update UI ──
+    setText('total-leads',   fmt(totalLeads));
+    setText('closed-leads',  fmt(closedLeads));
+    setText('closure-rate',  Math.round(closureRate)+'%');
+    setText('reach-rate',        Math.round(reachRate)+'%');
+    setText('reach-sub',         fmt(reachedCount)+' מתוך '+fmt(totalLeads)+' לידים');
+    setText('call-closure-rate', Math.round(callClosureRate)+'%');
+    setText('call-closure-sub',  fmt(closedFromCalls)+' מתוך '+fmt(reachedCount)+' שיחות');
+    setText('whatsapp-closes',   fmt(whatsappCloses));
+    setText('whatsapp-sub',      whatsappCloses > 0
+      ? Math.round((whatsappCloses/closedLeads)*100)+'% מסך הסגירות'
+      : 'אין עדיין');
+    setText('avg-price',     fmtC(Math.round(avgPrice)));
+    lastUpdated.textContent='עודכן לאחרונה: '+new Intl.DateTimeFormat('he-IL',{dateStyle:'short',timeStyle:'short'}).format(new Date());
+    loader.textContent='נתונים נטענו בהצלחה';
+
+    // AI summary — global
+    setHTML('reason-ai-text', generateGlobalAI(totalLeads, reachedCount, closedLeads, catGroups, whatsappCloses));
+
+    // Categories list
+    renderCategoryList('reason-cat-list', catGroups);
+
+    // Salesperson table (expanded)
+    document.getElementById('salesperson-table').innerHTML = reps.map(name=>{
+      const total=salesLeads[name], closed=closedByRep[name]||0;
+      const reached=reachedByRep[name]||0;
+      const callClosure=reached?Math.round((closed/reached)*100):0;
+      const overallRate=total?Math.round((closed/total)*100):0;
+      const isWhatsapp = name === WHATSAPP_REP;
+      const rowStyle = isWhatsapp ? 'background:rgba(34,197,94,0.07);font-style:italic;' : '';
+      return `<tr style="${rowStyle}">
+        <td>${name}</td>
+        <td>${fmt(total)}</td>
+        <td>${fmt(closed)}</td>
+        <td>${overallRate}%</td>
+        <td>${isWhatsapp ? '—' : fmt(reached)}</td>
+        <td>${isWhatsapp ? '100% ✓' : callClosure+'%'}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">אין נתונים</td></tr>';
+
+    // Per-rep charts
+    const perRepContainer=document.getElementById('per-rep-charts');
+    perRepContainer.innerHTML='';
+    repsWithCalls.forEach(name=>{
+      const total=salesLeads[name]||0;
+      const closed=closedByRep[name]||0;
+      const reached=reachedByRep[name]||0;
+      const notClosed=total-closed;
+      const repReasons=reasonsByRep[name]||{};
+      const chartId='repPie_'+name.replace(/[^\w]/g,'_');
+
+      const reasonRows=Object.entries(repReasons).sort((a,b)=>b[1]-a[1])
+        .map(([r,c])=>`<tr><td>${r}</td><td style="text-align:center">${c}</td></tr>`)
+        .join('')||`<tr><td colspan="2" style="color:var(--muted);text-align:center">אין סירובים</td></tr>`;
+
+      const aiText=generateRepAI(name,total,closed,repReasons,reached);
+
+      const card=document.createElement('div');
+      card.className='rep-card';
+      card.innerHTML=`
+        <h4>${name}</h4>
+        <div class="chart-wrap" style="min-height:200px"><canvas id="${chartId}"></canvas></div>
+        <table class="rep-reason-table">
+          <thead><tr><th>סיבת אי סגירה</th><th style="text-align:center">כמות</th></tr></thead>
+          <tbody>${reasonRows}</tbody>
+        </table>
+        <div class="ai-summary">
+          <div class="ai-label">✦ ניתוח AI</div>
+          <p>${aiText}</p>
+        </div>
+      `;
+      perRepContainer.appendChild(card);
+
+      setTimeout(()=>{
+        createChart(chartId,{
+          type:'doughnut',
+          data:{
+            labels:['סגר','לא סגר'],
+            datasets:[{data:[closed,notClosed],backgroundColor:['#22c55e','#f97316'],borderColor:'rgba(255,255,255,0.12)',borderWidth:2}]
+          },
+          options:{
+            plugins:{
+              legend:{position:'bottom',labels:{color:'#cbd5e1',font:{size:12}}},
+              tooltip:{callbacks:{label:ctx=>{const p=total?Math.round((ctx.parsed/total)*100):0;return ` ${ctx.label}: ${ctx.parsed} (${p}%)`;}}},
+            }
+          }
+        });
+      },0);
+    });
+
+    // ── Charts ──
+    createChart('pieChart',{
+      type:'doughnut',
+      data:{labels:['נסגרו','לא נסגרו'],datasets:[{data:[closedLeads,totalLeads-closedLeads],backgroundColor:['#22c55e','#38bdf8'],borderColor:'rgba(255,255,255,0.12)',borderWidth:2}]},
+      options:{plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1'}}}}
+    });
+
+    createChart('callClosureChart',{
+      type:'doughnut',
+      data:{labels:['סגרו','לא סגרו'],datasets:[{data:[closedFromCalls,reachedCount-closedFromCalls],backgroundColor:['#22c55e','#f97316'],borderColor:'rgba(255,255,255,0.12)',borderWidth:2}]},
+      options:{plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1'}}}}
+    });
+
+    createChart('reachChart',{
+      type:'doughnut',
+      data:{
+        labels:['הגענו לשיחה','📱 סגרו דרך הודעה','לא הגענו לשיחה'],
+        datasets:[{
+          data:[reachedCount, whatsappCloses, notReachedCount],
+          backgroundColor:['#6366f1','#22c55e','#f59e0b'],
+          borderColor:'rgba(255,255,255,0.12)',borderWidth:2
+        }]
+      },
+      options:{plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1'}}}}
+    });
+
+    // Reasons chart — categories
+    const visibleCats = ALL_CATS.filter(c => catGroups[c.key]?.count > 0);
+    createChart('reasonChart',{
+      type:'bar',
+      data:{
+        labels: visibleCats.map(c=>c.label),
+        datasets:[{
+          label:'לידים',
+          data: visibleCats.map(c=>catGroups[c.key].count),
+          backgroundColor: visibleCats.map(c=>c.color),
+          borderRadius:10, maxBarThickness:44
+        }]
+      },
+      options:{
+        indexAxis:'y',
+        scales:{
+          x:{ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,0.1)'}},
+          y:{ticks:{color:'#cbd5e1'},grid:{display:false}}
+        },
+        plugins:{legend:{display:false}}
+      }
+    });
+
+    createChart('rangeChart',{
+      type:'bar',
+      data:{labels:closedRanges.map(r=>r.label),datasets:[{label:'עסקאות',data:closedRanges.map(r=>r.count),backgroundColor:'#f59e0b',borderRadius:10,maxBarThickness:40}]},
+      options:{scales:{x:{ticks:{color:'#cbd5e1'},grid:{display:false}},y:{ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,0.1)'}}},plugins:{legend:{display:false}}}
+    });
+
+    createChart('callsChart',{
+      type:'bar',
+      data:{labels:reps,datasets:[{label:'פניות',data:reps.map(n=>salesLeads[n]),backgroundColor:'#6366f1',borderRadius:10,maxBarThickness:40}]},
+      options:{scales:{x:{ticks:{color:'#cbd5e1'},grid:{display:false}},y:{ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,0.1)'}}},plugins:{legend:{display:false}}}
+    });
+
+    createChart('closedByRepChart',{
+      type:'bar',
+      data:{labels:reps,datasets:[{label:'סגירות',data:reps.map(n=>closedByRep[n]||0),backgroundColor:'#22c55e',borderRadius:10,maxBarThickness:40}]},
+      options:{scales:{x:{ticks:{color:'#cbd5e1'},grid:{display:false}},y:{ticks:{color:'#cbd5e1'},grid:{color:'rgba(148,163,184,0.1)'}}},plugins:{legend:{display:false}}}
+    });
+
+    createChart('eventMonthChart',{
+      type:'bar',
+      data:{labels:monthEntries.map(e=>e.label),datasets:[{label:'אירועים',data:monthEntries.map(e=>e.count),backgroundColor:'rgba(56,189,248,0.7)',borderRadius:8,maxBarThickness:48}]},
+      options:{scales:{x:{ticks:{color:'#cbd5e1'},grid:{display:false}},y:{ticks:{color:'#cbd5e1',stepSize:1},grid:{color:'rgba(148,163,184,0.1)'}}},plugins:{legend:{display:false}}}
+    });
+
+    createChart('leadTimeChart',{
+      type:'bar',
+      data:{labels:ltBuckets.map(b=>b.label),datasets:[{label:'לידים',data:ltBuckets.map(b=>b.count),backgroundColor:'#a78bfa',borderRadius:10,maxBarThickness:60}]},
+      options:{scales:{x:{ticks:{color:'#cbd5e1'},grid:{display:false}},y:{ticks:{color:'#cbd5e1',stepSize:1},grid:{color:'rgba(148,163,184,0.1)'}}},plugins:{legend:{display:false}}}
+    });
+
+    createChart('leadsOverTimeChart',{
+      type:'bar',
+      data:{labels:cMonthEntries.map(e=>e.label),datasets:[{label:'לידים',data:cMonthEntries.map(e=>e.total),backgroundColor:'#38bdf8',borderRadius:8,maxBarThickness:48}]},
+      options:{scales:{x:{ticks:{color:'#cbd5e1'},grid:{display:false}},y:{ticks:{color:'#cbd5e1',stepSize:1},grid:{color:'rgba(148,163,184,0.1)'}}},plugins:{legend:{display:false}}}
+    });
+
+    createChart('closureByMonthChart',{
+      type:'bar',
+      data:{labels:cMonthEntries.map(e=>e.label),datasets:[{label:'אחוז סגירה',data:cMonthEntries.map(e=>e.total?Math.round((e.closed/e.total)*100):0),backgroundColor:'#22c55e',borderRadius:8,maxBarThickness:56}]},
+      options:{
+        scales:{x:{ticks:{color:'#cbd5e1'},grid:{display:false}},y:{ticks:{color:'#cbd5e1',callback:v=>v+'%'},grid:{color:'rgba(148,163,184,0.1)'},min:0,max:100}},
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.y}%`}}}
+      }
+    });
+
+    createChart('quantityChart',{
+      type:'bar',
+      data:{labels:qtySorted.map(([q])=>q+' שקיות'),datasets:[{label:'עסקאות',data:qtySorted.map(([,c])=>c),backgroundColor:'#f59e0b',borderRadius:10,maxBarThickness:52}]},
+      options:{scales:{x:{ticks:{color:'#cbd5e1'},grid:{display:false}},y:{ticks:{color:'#cbd5e1',stepSize:1},grid:{color:'rgba(148,163,184,0.1)'}}},plugins:{legend:{display:false}}}
+    });
+  }
+
+  async function fetchData() {
+    try {
+      loader.textContent='טוען נתונים…';
+      const res=await fetch(`${SHEET_URL}&cachebust=${Date.now()}`,{cache:'no-store'});
+      if(!res.ok) throw new Error('שגיאת רשת');
+      rawCSVData=await res.text();
+      renderResults(rawCSVData);
+    } catch(err) {
+      loader.textContent='לא ניתן לטעון — נסה שוב מאוחר יותר';
+      console.error(err);
+    }
+  }
+
+  fetchData();
+  setInterval(fetchData, REFRESH_INTERVAL);
+
+  // ════════════════════════════════════════════
+  //  TAB SWITCHING
+  // ════════════════════════════════════════════
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+    if (name === 'salary' && rawCSVData) renderSalaryTab(rawCSVData);
+    if (name === 'reps'   && rawCSVData) renderRepTab(rawCSVData);
+  }
+
+  // ════════════════════════════════════════════
+  //  SALARY MODEL — ערוך כאן כדי לשנות מדרגות
+  // ════════════════════════════════════════════
+  const SALARY_MODEL = {
+    COST_PER_DEAL: 675,       // עלות גולמית ממוצעת לעסקה (₪)
+    FIXED_COSTS:   3000,      // עלויות קבועות חודשיות (₪)
+
+    // שכר בסיס לפי סוג משרה
+    BASE_SALARY: {
+      'none': 0,
+      'half': 800,
+      'full': 1500,
+    },
+    BASE_LABELS: {
+      'none': 'ללא בסיס / השלמות',
+      'half': 'חצי משרה / 3 ימים',
+      'full': 'משרה מלאה / 5.5 ימים',
+    },
+
+    // מדרגות עמלה — [מינימום סגירות, אחוז]
+    COMMISSION_TIERS: [
+      { min: 0,  pct: 0   },
+      { min: 5,  pct: 0.08 },
+      { min: 10, pct: 0.10 },
+    ],
+
+    // בונוסים — [מינימום סגירות, סכום ₪]
+    BONUS_TIERS: [
+      { min: 0,  bonus: 0    },
+      { min: 10, bonus: 300  },
+      { min: 15, bonus: 800  },
+      { min: 20, bonus: 1500 },
+      { min: 25, bonus: 2500 },
+    ],
+  };
+
+  function getCommissionPct(closes) {
+    let pct = 0;
+    for (const t of SALARY_MODEL.COMMISSION_TIERS) {
+      if (closes >= t.min) pct = t.pct;
+    }
+    return pct;
+  }
+
+  function getBonus(closes) {
+    let bonus = 0;
+    for (const t of SALARY_MODEL.BONUS_TIERS) {
+      if (closes >= t.min) bonus = t.bonus;
+    }
+    return bonus;
+  }
+
+  function getJobType(repName) {
+    const key = 'jobtype_' + repName;
+    return localStorage.getItem(key) || 'none';
+  }
+  function setJobType(repName, type) {
+    localStorage.setItem('jobtype_' + repName, type);
+  }
+
+  // ════════════════════════════════════════════
+  //  SALARY TAB RENDER
+  // ════════════════════════════════════════════
+  let salaryMonthOptions = []; // [{key, label}]
+
+  function buildMonthOptions(records) {
+    const seen = {};
+    records.forEach(r => {
+      if (!r.contactDate) return;
+      const k = monthKey(r.contactDate);
+      if (!seen[k]) seen[k] = { key: k, label: monthLabel(r.contactDate), date: r.contactDate };
+    });
+    return Object.values(seen).sort((a, b) => b.date - a.date); // newest first
+  }
+
+  function currentMonthKey() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  }
+
+  function renderSalaryTab(data) {
+    const rows = parseCSV(data);
+    const dataRows = rows.slice(19).filter(cols => !cols.some(col => safe(col).includes('מכירות בוזבאגס')));
+
+    const allRecords = dataRows.map(cols => {
+      const salespersonRaw = safe(cols[8]);
+      const closed = safe(cols[6]).toLowerCase() === 'כן';
+      const validRep = isRealRepName(salespersonRaw);
+      return {
+        contactDate: parseDate(safe(cols[2])),
+        price:       Number((safe(cols[5])||'').replace(/[^0-9.-]/g,'')),
+        closed,
+        salesperson: validRep ? salespersonRaw : null,
+      };
+    }).filter(r => r.salesperson); // only real reps
+
+    // Build month dropdown
+    salaryMonthOptions = buildMonthOptions(allRecords);
+    const sel = document.getElementById('salary-month-select');
+    const prevVal = sel.value;
+    sel.innerHTML = salaryMonthOptions.map(m =>
+      `<option value="${m.key}">${m.label}</option>`
+    ).join('');
+    // restore or default to current month
+    const cmk = currentMonthKey();
+    if (prevVal && salaryMonthOptions.find(m => m.key === prevVal)) sel.value = prevVal;
+    else if (salaryMonthOptions.find(m => m.key === cmk)) sel.value = cmk;
+
+    sel.onchange = () => renderSalaryTable(allRecords);
+    renderSalaryTable(allRecords);
+  }
+
+  function renderSalaryTable(allRecords) {
+    const selectedMonth = document.getElementById('salary-month-select').value;
+
+    // Filter to selected month
+    const monthRecords = allRecords.filter(r => {
+      if (!r.contactDate) return false;
+      return monthKey(r.contactDate) === selectedMonth;
+    });
+
+    // Collect all known reps (from full dataset, not just month)
+    const allReps = [...new Set(allRecords.map(r => r.salesperson))].sort();
+
+    // Per-rep stats for selected month
+    const repStats = {};
+    allReps.forEach(name => {
+      repStats[name] = { closes: 0, revenue: 0 };
+    });
+    monthRecords.forEach(r => {
+      if (!r.closed) return;
+      repStats[r.salesperson].closes++;
+      if (r.price > 0) repStats[r.salesperson].revenue += r.price;
+    });
+
+    // Calculate salary per rep
+    let totalCloses = 0, totalRevenue = 0, totalGross = 0, totalSalary = 0;
+
+    const tbody = document.getElementById('salary-table-body');
+    tbody.innerHTML = '';
+
+    allReps.forEach(name => {
+      const { closes, revenue } = repStats[name];
+      const jobType    = getJobType(name);
+      const baseSalary = SALARY_MODEL.BASE_SALARY[jobType];
+      const commPct    = getCommissionPct(closes);
+      const commission = Math.round(revenue * commPct);
+      const bonus      = getBonus(closes);
+      const totalPay   = baseSalary + commission + bonus;
+      const grossProfit= revenue - (closes * SALARY_MODEL.COST_PER_DEAL);
+      const netProfit  = grossProfit - totalPay;
+
+      totalCloses  += closes;
+      totalRevenue += revenue;
+      totalGross   += grossProfit;
+      totalSalary  += totalPay;
+
+      const commClass = commPct === 0 ? 'zero' : commPct < 0.10 ? 'mid' : 'top';
+      const commLabel = commPct === 0 ? '0%' : commPct === 0.08 ? '8%' : '10%';
+
+      const profitClass = netProfit >= 0 ? 'profit-col' : 'loss-col';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="rep-name">${name}</td>
+        <td>${closes}</td>
+        <td>${fmtC(revenue)}</td>
+        <td><span class="commission-badge ${commClass}">${commLabel}</span></td>
+        <td>${fmtC(commission)}</td>
+        <td>${bonus > 0 ? fmtC(bonus) : '—'}</td>
+        <td>
+          <select class="job-select" data-rep="${name}" onchange="onJobChange(this)">
+            ${Object.entries(SALARY_MODEL.BASE_LABELS).map(([k,v]) =>
+              `<option value="${k}"${jobType===k?' selected':''}>${v}</option>`
+            ).join('')}
+          </select>
+        </td>
+        <td>${fmtC(baseSalary)}</td>
+        <td class="total-col">${fmtC(totalPay)}</td>
+        <td>${fmtC(grossProfit)}</td>
+        <td class="${profitClass}">${fmtC(netProfit)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Summary cards
+    const netOp = totalGross - totalSalary - SALARY_MODEL.FIXED_COSTS;
+    setText('sal-total-closes',  totalCloses + ' סגירות');
+    setText('sal-total-revenue', fmtC(totalRevenue));
+    setText('sal-gross-profit',  fmtC(totalGross));
+    setText('sal-total-salary',  fmtC(totalSalary));
+    const netEl = document.getElementById('sal-net-profit');
+    if (netEl) {
+      netEl.textContent = fmtC(netOp);
+      netEl.style.color = netOp >= 0 ? 'var(--success)' : 'var(--danger)';
+    }
+  }
+
+  // ── Rep tab ──
+  let repTabData = [];
+  let currentRepName = null;
+
+  function renderRepTab(data) {
+    const rows = parseCSV(data);
+    const dataRows = rows.slice(19).filter(cols => !cols.some(col => safe(col).includes('מכירות בוזבאגס')));
+
+    repTabData = dataRows.map(cols => ({
+      customerName: safe(cols[0]),
+      phone:        safe(cols[1]),
+      contactDate:  parseDate(safe(cols[2])),
+      eventDate:    parseDate(safe(cols[3])),
+      quantity:     Number((safe(cols[4])||'').replace(/[^0-9.-]/g,''))||0,
+      price:        Number((safe(cols[5])||'').replace(/[^0-9.-]/g,''))||0,
+      closed:       safe(cols[6]).toLowerCase() === 'כן',
+      reason:       safe(cols[7]),
+      salesperson:  safe(cols[8]),
+    })).filter(r => r.salesperson);
+
+    // Build month dropdown
+    const monthSel = document.getElementById('rep-month-select');
+    const prevMonth = monthSel.value;
+    const months = buildMonthOptions(repTabData.filter(r => r.contactDate));
+    monthSel.innerHTML = '<option value="all">כל הזמנים</option>' +
+      months.map(m => `<option value="${m.key}">${m.label}</option>`).join('');
+    if (prevMonth && (prevMonth === 'all' || months.find(m => m.key === prevMonth))) {
+      monthSel.value = prevMonth;
+    }
+    monthSel.onchange = () => refreshRepButtons();
+
+    refreshRepButtons();
+  }
+
+  function getRepMonthFilter() {
+    return document.getElementById('rep-month-select').value;
+  }
+
+  function filteredRepData() {
+    const m = getRepMonthFilter();
+    if (m === 'all') return repTabData;
+    return repTabData.filter(r => r.contactDate && monthKey(r.contactDate) === m);
+  }
+
+  function refreshRepButtons() {
+    const data = filteredRepData();
+    const reps = [...new Set(data.map(r => r.salesperson))].sort();
+    const bar = document.getElementById('rep-selector-bar');
+    bar.innerHTML = reps.map(name =>
+      `<button class="rep-btn" onclick="showRep('${name.replace(/'/g,"\\'")}', this)">${name}</button>`
+    ).join('');
+    const target = reps.includes(currentRepName) ? currentRepName : reps[0];
+    if (target) {
+      const btn = [...bar.querySelectorAll('.rep-btn')].find(b => b.textContent === target);
+      showRep(target, btn);
+    } else {
+      document.getElementById('rep-detail-area').innerHTML = '';
+    }
+  }
+
+  function showRep(name, btn) {
+    currentRepName = name;
+    document.querySelectorAll('.rep-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+
+    const records = filteredRepData().filter(r => r.salesperson === name);
+    const closed  = records.filter(r => r.closed);
+    const notClosed = records.filter(r => !r.closed);
+    const calls   = records.length;
+    const closureRate = calls ? Math.round((closed.length / calls) * 100) : 0;
+    const revenue = closed.reduce((s, r) => s + r.price, 0);
+
+    // Salary calculation (all-time)
+    const jobType    = getJobType(name);
+    const baseSalary = SALARY_MODEL.BASE_SALARY[jobType];
+    const commPct    = getCommissionPct(closed.length);
+    const commission = Math.round(revenue * commPct);
+    const bonus      = getBonus(closed.length);
+    const totalPay   = baseSalary + commission + bonus;
+
+    function fmtDate(d) {
+      if (!d) return '—';
+      return d.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    const closedRows = closed.map(r => `
+      <tr class="closed-row">
+        <td>${r.customerName || '—'}</td>
+        <td>${r.phone || '—'}</td>
+        <td>${fmtDate(r.contactDate)}</td>
+        <td>${r.eventDate ? fmtDate(r.eventDate) : '—'}</td>
+        <td>${r.quantity || '—'}</td>
+        <td>${r.price ? fmtC(r.price) : '—'}</td>
+      </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px">אין סגירות</td></tr>';
+
+    const notClosedRows = notClosed.map(r => `
+      <tr>
+        <td>${r.customerName || '—'}</td>
+        <td>${r.phone || '—'}</td>
+        <td>${fmtDate(r.contactDate)}</td>
+        <td>${r.reason || '—'}</td>
+      </tr>`).join('') || '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:16px">אין לידים פתוחים</td></tr>';
+
+    document.getElementById('rep-detail-area').innerHTML = `
+      <div class="rep-stats-grid">
+        <div class="rep-stat-card"><h4>סך לידים</h4><p class="val">${calls}</p></div>
+        <div class="rep-stat-card"><h4>שיחות מכירה</h4><p class="val">${calls}</p></div>
+        <div class="rep-stat-card"><h4>סגירות</h4><p class="val" style="color:var(--success)">${closed.length}</p></div>
+        <div class="rep-stat-card"><h4>אחוז סגירה</h4><p class="val">${closureRate}%</p></div>
+        <div class="rep-stat-card"><h4>מחזור מכירות</h4><p class="val" style="font-size:1.3rem">${fmtC(revenue)}</p></div>
+        <div class="rep-stat-card salary-card-rep">
+          <h4>שכר (כולל עמלה + בונוס)</h4>
+          <p class="val">${fmtC(totalPay)}</p>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:6px">
+            בסיס ${fmtC(baseSalary)} | עמלה ${fmtC(commission)} | בונוס ${bonus ? fmtC(bonus) : '—'}
+          </div>
+        </div>
+      </div>
+
+      <div class="panel rep-deals-section">
+        <h3 style="color:var(--success)">✅ עסקאות שנסגרו (${closed.length})</h3>
+        <div class="table-scroll">
+          <table class="rep-deals-table">
+            <thead><tr><th>שם לקוח</th><th>טלפון</th><th>תאריך פנייה</th><th>תאריך חתונה / אירוע</th><th>כמות שקיות</th><th>מחיר</th></tr></thead>
+            <tbody>${closedRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel rep-deals-section">
+        <h3 style="color:var(--danger)">❌ לידים שלא נסגרו (${notClosed.length})</h3>
+        <div class="table-scroll">
+          <table class="rep-deals-table">
+            <thead><tr><th>שם לקוח</th><th>טלפון</th><th>תאריך פנייה</th><th>סיבה</th></tr></thead>
+            <tbody>${notClosedRows}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  // ── PWA Service Worker ──
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+
+  function onJobChange(sel) {
+    const repName = sel.dataset.rep;
+    setJobType(repName, sel.value);
+    // Re-render table only
+    const rows = parseCSV(rawCSVData);
+    const dataRows = rows.slice(19).filter(cols => !cols.some(col => safe(col).includes('מכירות בוזבאגס')));
+    const allRecords = dataRows.map(cols => {
+      const salespersonRaw = safe(cols[8]);
+      const closed = safe(cols[6]).toLowerCase() === 'כן';
+      const validRep = isRealRepName(salespersonRaw);
+      return {
+        contactDate: parseDate(safe(cols[2])),
+        price:       Number((safe(cols[5])||'').replace(/[^0-9.-]/g,'')),
+        closed,
+        salesperson: validRep ? salespersonRaw : null,
+      };
+    }).filter(r => r.salesperson);
+    renderSalaryTable(allRecords);
+  }
+</script>
+</body>
+</html>
